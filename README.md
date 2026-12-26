@@ -8,7 +8,7 @@ transforms, and nearest-vertex lookup with a small, PDL-native API.
 This distribution was split out of the `PDL-EEG` project so it can be reused
 independently. It has no dependency on `PDL-EEG`.
 
-Version: 0.04 (`$PDL::IO::NYHead::VERSION`).
+Version: 0.041 (`$PDL::IO::NYHead::VERSION`).
 
 ## Why not PDL::IO::Matlab?
 

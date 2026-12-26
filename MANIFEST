@@ -27,4 +27,5 @@ t/04_lowlevel.t
 t/05_interp.t
 t/06_interp_mat.t
 t/data/mini_nyhead.mat
+t/pdldoc.t
 tools/nyhead_ortho_gs.pl

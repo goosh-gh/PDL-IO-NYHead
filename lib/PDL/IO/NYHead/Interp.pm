@@ -208,7 +208,7 @@ PDL::IO::NYHead::Interp - interpolate leadfield rows at arbitrary points from th
   my $W    = interp_weights($E, $P, kernel => 'r');   # $E (ne,3), $P (np,3) -> (ne,np)
   my $rows = interp_rows($L, $W);                     # $L (ne,ns) -> (np,ns)
   my $err  = row_errors($rows, $true);                # {corr, rel}, one per point
-  my $cv   = loo($E, $L, idx => [5, 9]);              # leave-one-out: {corr, rel, nn}
+  my $cv   = loo($E, $L, idx => [5, 9]);              # leave-one-out: {corr, rel, abs, nn}
 
 =head1 DESCRIPTION
 
@@ -218,5 +218,67 @@ to 1, and an average-referenced leadfield stays average-referenced). The weights
 only on the positions, so all sources are interpolated with one matrix product.
 Option C<k> uses only the k nearest electrodes of each point; C<exclude> leaves electrodes
 out (leave-one-out).
+
+Nothing is exported by default.
+
+=head1 FUNCTIONS
+
+=head2 interp_weights
+
+=for ref
+
+Weights that interpolate from the electrodes to the points: (ne,np).
+
+    my $W = interp_weights($E, $P, %opt);    # $E (ne,3), $P (np,3)
+
+Options: C<kernel>, C<r> (default) or C<r3>; C<k>, use only this many nearest
+electrodes for each point, at least 5 (default all); C<exclude>, a reference to an
+array of indices from 0 of electrodes to leave out. Electrodes that are not used have
+weight 0. Dies with fewer than 4 electrodes or if the system is ill-conditioned.
+
+=head2 interp_rows
+
+=for ref
+
+Rows at the points: the leadfield (ne,ns) times the weights, (np,ns).
+
+    my $rows = interp_rows($L, $W);
+
+=head2 row_errors
+
+=for ref
+
+Compare estimated rows with the true ones, over the sources.
+
+    my $err = row_errors($est, $true);       # both (np,ns)
+
+Returns a hash reference with one value per point: C<corr>, the correlation;
+C<rel>, the RMS of the difference relative to the RMS of the true row.
+
+=head2 loo
+
+=for ref
+
+Leave-one-out errors of the electrode rows.
+
+    my $cv = loo($E, $L, %opt);
+
+Interpolates the row of each electrode from the others and compares it with the
+true one. Options: C<idx>, the electrodes to test (default all); C<gap>, also leave out
+the electrodes closer than this many mm to the tested one; C<exclude>, never use these;
+C<kernel> and C<k> as for L</interp_weights>; C<< explicit => 1 >>, solve again for each
+electrode in place of the closed form, which is used when C<k> is not given.
+
+Returns a hash reference with one value per tested electrode: C<corr> and C<rel> as
+L</row_errors>; C<abs>, the RMS of the difference; C<nn>, the distance in mm to the
+nearest electrode that was used.
+
+=head2 distances
+
+=for ref
+
+Distances between two sets of points: (na,nb).
+
+    my $D = distances($A, $B);               # (na,3), (nb,3)
 
 =cut

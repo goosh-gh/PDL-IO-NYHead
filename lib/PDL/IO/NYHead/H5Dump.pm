@@ -158,4 +158,56 @@ C<read_cell_strings> uses the C<h5dump> executable when it is found (on C<PATH>,
 at the path given with C<< h5dump => >>) and otherwise reads the object references
 directly with the low-level functions of L<PDL::IO::HDF5>.
 
+=head1 METHODS
+
+=head2 new
+
+=for ref
+
+Make a reader of cell-of-strings.
+
+    my $r = PDL::IO::NYHead::H5Dump->new(%opt);
+
+Options: C<method>, C<auto> (default), C<h5dump> or C<lowlevel>; C<h5dump>, the
+name or path of the executable (default C<h5dump>).
+
+=head2 have_h5dump
+
+=for ref
+
+1 if the h5dump executable is found, 0 if not.
+
+    my $found = $r->have_h5dump;
+
+=head2 method
+
+=for ref
+
+The method in use: 'h5dump' or 'lowlevel'.
+
+    my $how = $r->method;
+
+=head2 read_cell_strings
+
+=for ref
+
+Read a cell array of strings from a MATLAB v7.3 file.
+
+    my $strings = $r->read_cell_strings($file, '/sa/clab_electrodes');
+
+Returns an array reference.
+
+=head1 FUNCTIONS
+
+=head2 read_cell_strings_lowlevel
+
+=for ref
+
+Read a cell array of strings without h5dump.
+
+    my $strings = PDL::IO::NYHead::H5Dump::read_cell_strings_lowlevel($file, $dataset);
+
+C<$file> is a file name or a L<PDL::IO::HDF5> object. A function, not a method; it
+is not exported. Returns an array reference. Dies if the dataset is not a cell array.
+
 =cut

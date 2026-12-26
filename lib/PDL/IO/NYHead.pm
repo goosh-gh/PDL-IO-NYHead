@@ -33,7 +33,7 @@ use PDL::IO::HDF5;
 use PDL::IO::NYHead::H5Dump;
 use PDL::IO::NYHead::Interp ();
 
-our $VERSION = '0.04';
+our $VERSION = '0.041';
 
 # 19ch 対応(10-20)の 231ch モデル内 0-based index。P:EEG14 で sed 相互検証し凍結。
 # 並びは Fp1 Fp2 F3 F4 C3 C4 P3 P4 O1 O2 F7 F8 T7 T8 P7 P8 Fz Cz Pz。
@@ -282,7 +282,7 @@ __END__
 
 =head1 NAME
 
-PDL::IO::NYHead - read the New York Head (sa_nyhead.mat) into PDL for PDL::EEG
+PDL::IO::NYHead - read the New York Head (sa_nyhead.mat) into PDL
 
 =head1 SYNOPSIS
 
@@ -311,6 +311,257 @@ Loads numeric datasets via L<PDL::IO::HDF5> and MATLAB cell-of-string fields
 (electrode / atlas labels) via L<PDL::IO::NYHead::H5Dump>. Axis order is the
 reverse of the h5dump shape; helpers return the natural PDL orientation.
 
+=head1 METHODS
+
+=head2 new
+
+=for ref
+
+Open sa_nyhead.mat and return the reader object.
+
+    my $ny = PDL::IO::NYHead->new($file);
+    my $ny = PDL::IO::NYHead->new($file, strings => 'lowlevel');
+
+Options: C<strings>, how the names are read: C<auto> (default), C<h5dump> or
+C<lowlevel>, see L</REQUIREMENTS>; C<h5dump>, the name or path of the C<h5dump>
+executable. Dies if the file cannot be read.
+
+A dataset is read from the file at the first call that needs it and then kept in
+the object. The methods return the kept ndarray itself, not a copy.
+
+=head2 strings_method
+
+=for ref
+
+How the names are read: 'h5dump' or 'lowlevel'.
+
+    my $how = $ny->strings_method;
+
+=head2 electrode_labels
+
+=for ref
+
+Names of the 231 electrodes, as an array reference.
+
+    my $names = $ny->electrode_labels;
+
+=head2 electrode_pos
+
+=for ref
+
+Positions of the electrodes: (231,3), MNI mm.
+
+    my $pos = $ny->electrode_pos;
+
+=head2 n_electrodes
+
+=for ref
+
+Number of electrodes.
+
+    my $n = $ny->n_electrodes;
+
+=head2 idx19
+
+=for ref
+
+Indices (from 0) of 19 electrodes of the 10-20 system among the 231.
+
+    my $idx = $ny->idx19;
+
+The order is Fp1 Fp2 F3 F4 C3 C4 P3 P4 O1 O2 F7 F8 T7 T8 P7 P8 Fz Cz Pz.
+
+=head2 electrode_pos_19
+
+=for ref
+
+Positions of the 19 electrodes of idx19: (19,3), MNI mm.
+
+    my $pos = $ny->electrode_pos_19;
+
+=head2 electrode_labels_19
+
+=for ref
+
+Names of the 19 electrodes of idx19, as an array reference.
+
+    my $names = $ny->electrode_labels_19;
+
+=head2 leadfield
+
+=for ref
+
+Leadfield for sources normal to the cortex: (231,74382), electrode by source.
+
+    my $L = $ny->leadfield;
+
+C<V_fem_normal> of the file, average reference.
+
+=head2 leadfield_full
+
+=for ref
+
+Leadfield with the three source components: (231,74382,3).
+
+    my $L3 = $ny->leadfield_full;
+
+C<V_fem> of the file: electrode, source, x y z. As doubles it takes about 410 MB.
+
+=head2 leadfield_19
+
+=for ref
+
+Rows of leadfield for the 19 electrodes of idx19: (19,74382).
+
+    my $L19 = $ny->leadfield_19;
+
+=head2 interp_rows
+
+=for ref
+
+Leadfield rows at any points, interpolated from the rows of the electrodes.
+
+    my $rows = $ny->interp_rows($pts, %opt);          # (np,74382)
+    my ($rows, $W) = $ny->interp_rows($pts, %opt);    # and the weights, (231,np)
+
+C<$pts> is C<(np,3)> in MNI mm. Options: C<kernel> and C<k> as for
+L<PDL::IO::NYHead::Interp/interp_weights>; C<< exclude => [...] >>, electrodes to
+leave out, by name or by index from 0; C<< leadfield => $L >>, a leadfield to use in
+place of L</leadfield>.
+
+=head2 surface
+
+=for ref
+
+Vertices and triangles of a surface stored in the file.
+
+    my $s = $ny->surface('head');         # the default
+    my $s = $ny->surface('cortex75K');
+
+Returns a hash reference: C<vc>, the vertices C<(Nv,3)> in mm; C<tri>, the
+triangles C<(Nf,3)> with indices from 1, as in the file; C<tri0>, the same from 0.
+
+=head2 cortex
+
+=for ref
+
+The cortex at one of its resolutions, such as cortex2K.
+
+    my $c = $ny->cortex('cortex2K');      # default cortex75K
+
+Returns a hash reference with C<vc>, C<tri> and C<tri0> as L</surface>, and
+C<in_from>, the index (from 0) in cortex75K of each vertex. The vertices of the
+lower resolutions are taken from cortex75K.
+
+=head2 cortex_resolutions
+
+=for ref
+
+Names of the cortex resolutions in the file.
+
+    my @names = $ny->cortex_resolutions;
+
+=head2 mesh
+
+=for ref
+
+Vertices and triangles of the head or of a cortex of any resolution.
+
+    my $m = $ny->mesh('head');            # the default
+    my $m = $ny->mesh('cortex10K');
+
+Returns a hash reference with C<vc> and C<tri> (indices from 1).
+
+=head2 ho_labels
+
+=for ref
+
+Names of the 97 Harvard-Oxford areas, as an array reference.
+
+    my $areas = $ny->ho_labels;
+
+=head2 atlas_index
+
+=for ref
+
+Harvard-Oxford area of each vertex of cortex75K: (74382), from 1, 0 for none.
+
+    my $a = $ny->atlas_index;
+
+Area C<n> is C<< $ny->ho_labels->[n - 1] >>.
+
+=head2 area_of_vertex
+
+=for ref
+
+Name of the Harvard-Oxford area of a vertex of cortex75K.
+
+    my $name = $ny->area_of_vertex($v);
+
+C<$v> is an index from 0. Returns undef if the vertex is in no area.
+
+=head2 transform
+
+=for ref
+
+A 4x4 affine matrix of the file, such as mri2mni, transposed.
+
+    my $T = $ny->transform('mri2mni');
+
+This is the matrix as PDL reads it: the transpose of the one in MATLAB. L</apply_xform> applies it.
+
+=head2 apply_xform
+
+=for ref
+
+Transform points (N,3) with a 4x4 affine matrix of the file.
+
+    my $mni = $ny->apply_xform($pts, 'mri2mni');    # (N,3)
+
+=head2 nearest_vertex
+
+=for ref
+
+Index of the vertex of a surface that is nearest to each point.
+
+    my $iv = $ny->nearest_vertex($pts, 'head');     # default cortex75K
+
+C<$pts> is C<(P,3)>, or C<(3)> for one point. Returns the indices, from 0, as an
+ndarray C<(P)>; for one point, a Perl number.
+
+=head2 to_obj
+
+=for ref
+
+Write a mesh to an OBJ file.
+
+    $ny->to_obj('cortex75K', 'cortex.obj');
+
+The file can also be an open file handle, which is closed. Names as for L</mesh>.
+
+=head2 to_usda
+
+=for ref
+
+Write a mesh to a USDA file, Z up, in mm.
+
+    $ny->to_usda('head', 'head.usda');
+    $ny->to_usda('cortex10K', 'cortex.usda', axes => 90);
+
+C<< axes => $mm >> adds the three axes at the origin with this length (x red, y
+green, z blue). Default 0, no axes. The file is as for L</to_obj>.
+
+=head2 write_mesh
+
+=for ref
+
+Write a mesh to a file in OBJ or USDA format.
+
+    $ny->write_mesh('cortex75K', 'obj', 'cortex.obj');
+    $ny->write_mesh('head', 'usda', 'head.usda', axes => 90);
+
+Calls L</to_obj> or L</to_usda>.
+
 =head1 REQUIREMENTS
 
 L<PDL::IO::HDF5>. Label fields (C<electrode_labels>, C<ho_labels>) use the
@@ -320,6 +571,6 @@ and C<strings_method> reports it.
 
 =head1 SEE ALSO
 
-L<PDL::IO::NYHead::H5Dump>, L<PDL::IO::HDF5>, L<PDL::EEG>
+L<PDL::IO::NYHead::H5Dump>, L<PDL::IO::NYHead::Interp>, L<PDL::IO::HDF5>
 
 =cut
